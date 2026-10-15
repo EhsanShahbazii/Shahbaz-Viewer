@@ -37,6 +37,7 @@ export class SqliteCliEngine implements ISqliteEngine {
   // In-memory RAM caches for ultra-fast page flips (<10ms)
   private schemaCache = new Map<string, CachedSchema>();
   private rowCountCache = new Map<string, number>();
+  private knownTableNames = new Set<string>();
 
   constructor(customSqlite3Path?: string) {
     if (customSqlite3Path && customSqlite3Path.trim()) {
@@ -58,6 +59,7 @@ export class SqliteCliEngine implements ISqliteEngine {
     this.filePath = filePath;
     this.schemaCache.clear();
     this.rowCountCache.clear();
+    this.knownTableNames.clear();
     // Verify that sqlite3 binary works and can query the database
     await this.runRawSql('SELECT 1;');
   }
@@ -269,6 +271,13 @@ export class SqliteCliEngine implements ISqliteEngine {
     const tables: TableInfo[] = [];
     const views: TableInfo[] = [];
 
+    this.knownTableNames.clear();
+    for (const r of schemaRows) {
+      if (r.type === 'table') {
+        this.knownTableNames.add(r.name);
+      }
+    }
+
     // Query columns, foreign keys, and assemble metadata immediately without blocking on counting
     const tablePromises = schemaRows.map(async (row) => {
       const type = row.type;
@@ -339,9 +348,9 @@ export class SqliteCliEngine implements ISqliteEngine {
   ): Promise<void> {
     if (!this.filePath) return;
 
-    // Get all tables that don't have counts in rowCountCache yet
+    // Get all actual tables that don't have counts in rowCountCache yet
     const uncountedTables: string[] = [];
-    for (const [tableName] of this.schemaCache.entries()) {
+    for (const tableName of this.knownTableNames) {
       if (this.rowCountCache.get(`${tableName}::[]`) === undefined) {
         uncountedTables.push(tableName);
       }

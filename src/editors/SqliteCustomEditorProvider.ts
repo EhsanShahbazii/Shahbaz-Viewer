@@ -197,25 +197,72 @@ export class SqliteCustomEditorProvider implements vscode.CustomReadonlyEditorPr
       }
     };
 
-    // Listen for file changes on the database with debounce for streaming writes
+    // Listen for file changes on the database, WAL file, and rollback journal
     let fileChangeDebounceTimer: NodeJS.Timeout | undefined;
-    const fileWatcher = vscode.workspace.createFileSystemWatcher(document.uri.fsPath);
-    fileWatcher.onDidChange(() => {
+    const triggerReload = () => {
+      if (isDisposed) return;
       if (fileChangeDebounceTimer) {
         clearTimeout(fileChangeDebounceTimer);
       }
       fileChangeDebounceTimer = setTimeout(() => {
-        // Reload metadata and preserve active table and its filter/sort state
-        loadDb(currentActiveTable);
-      }, 250);
-    });
+        if (!isDisposed) {
+          loadDb(currentActiveTable);
+        }
+      }, 500);
+    };
+
+    const watchers: vscode.FileSystemWatcher[] = [];
+    const mainPath = document.uri.fsPath;
+    const walPath = `${mainPath}-wal`;
+    const journalPath = `${mainPath}-journal`;
+
+    const mainWatcher = vscode.workspace.createFileSystemWatcher(mainPath);
+    mainWatcher.onDidChange(triggerReload);
+    mainWatcher.onDidCreate(triggerReload);
+    mainWatcher.onDidDelete(triggerReload);
+    watchers.push(mainWatcher);
+
+    const walWatcher = vscode.workspace.createFileSystemWatcher(walPath);
+    walWatcher.onDidChange(triggerReload);
+    walWatcher.onDidCreate(triggerReload);
+    walWatcher.onDidDelete(triggerReload);
+    watchers.push(walWatcher);
+
+    const journalWatcher = vscode.workspace.createFileSystemWatcher(journalPath);
+    journalWatcher.onDidChange(triggerReload);
+    journalWatcher.onDidCreate(triggerReload);
+    journalWatcher.onDidDelete(triggerReload);
+    watchers.push(journalWatcher);
+
+    // Also attach native fs.watch for files outside workspace roots
+    let fsWatcher: fs.FSWatcher | undefined;
+    try {
+      const dir = path.dirname(mainPath);
+      const baseName = path.basename(mainPath);
+      fsWatcher = fs.watch(dir, { persistent: false }, (eventType, filename) => {
+        if (
+          filename &&
+          (filename === baseName ||
+            filename === `${baseName}-wal` ||
+            filename === `${baseName}-journal` ||
+            filename === `${baseName}-shm`)
+        ) {
+          triggerReload();
+        }
+      });
+    } catch {}
 
     webviewPanel.onDidDispose(() => {
       isDisposed = true;
       if (fileChangeDebounceTimer) {
         clearTimeout(fileChangeDebounceTimer);
       }
-      fileWatcher.dispose();
+      watchers.forEach((w) => w.dispose());
+      if (fsWatcher) {
+        try {
+          fsWatcher.close();
+        } catch {}
+      }
       engine.close();
     });
 
