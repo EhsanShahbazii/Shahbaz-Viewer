@@ -276,10 +276,11 @@ export class SqliteEngine implements ISqliteEngine {
 
   public async countTablesInBackground(
     onBatch: (counts: Record<string, number>) => void,
-    isCancelled?: () => boolean
+    isCancelled?: () => boolean,
+    forceRecount: boolean = false
   ): Promise<void> {
     if (this.activeEngine && 'countTablesInBackground' in this.activeEngine) {
-      return (this.activeEngine as any).countTablesInBackground(onBatch, isCancelled);
+      return (this.activeEngine as any).countTablesInBackground(onBatch, isCancelled, forceRecount);
     }
   }
 }

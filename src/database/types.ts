@@ -95,6 +95,7 @@ export interface ISqliteEngine {
   importData(options: ImportOptions): Promise<ImportResult> | ImportResult;
   countTablesInBackground?(
     onBatch: (counts: Record<string, number>) => void,
-    isCancelled?: () => boolean
+    isCancelled?: () => boolean,
+    forceRecount?: boolean
   ): Promise<void>;
 }

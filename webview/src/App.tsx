@@ -127,7 +127,17 @@ export const App: React.FC = () => {
   const handleHostMessage = useCallback((msg: HostToWebviewMessage) => {
     switch (msg.type) {
       case 'init': {
-        setMetadata(msg.payload);
+        setMetadata((prev) => {
+          if (!prev) return msg.payload;
+          const prevCountMap = new Map(prev.tables.map((t) => [t.name, t.rowCount]));
+          return {
+            ...msg.payload,
+            tables: msg.payload.tables.map((t) => ({
+              ...t,
+              rowCount: t.rowCount >= 0 ? t.rowCount : (prevCountMap.get(t.name) ?? -1),
+            })),
+          };
+        });
         if (msg.payload.tables.length > 0) {
           if (!activeTable || !msg.payload.tables.some((t) => t.name === activeTable)) {
             setActiveTable(msg.payload.tables[0].name);

@@ -56,9 +56,12 @@ export class SqliteCliEngine implements ISqliteEngine {
   }
 
   public async load(filePath: string): Promise<void> {
+    const isSameFile = this.filePath === filePath;
     this.filePath = filePath;
     this.schemaCache.clear();
-    this.rowCountCache.clear();
+    if (!isSameFile) {
+      this.rowCountCache.clear();
+    }
     this.knownTableNames.clear();
     // Verify that sqlite3 binary works and can query the database
     await this.runRawSql('SELECT 1;');
@@ -164,7 +167,7 @@ export class SqliteCliEngine implements ISqliteEngine {
         return reject(new Error('No database loaded.'));
       }
 
-      const args = ['-json', this.filePath];
+      const args = ['-json', '-cmd', '.timeout 10000', this.filePath];
       const child = spawn(this.sqlite3Path, args, {
         timeout: timeoutMs,
       });
@@ -232,7 +235,9 @@ export class SqliteCliEngine implements ISqliteEngine {
           'cache_size' in first ||
           'query_only' in first ||
           'synchronous' in first ||
-          'temp_store' in first
+          'temp_store' in first ||
+          'timeout' in first ||
+          'busy_timeout' in first
         ) {
           continue;
         }
@@ -344,14 +349,15 @@ export class SqliteCliEngine implements ISqliteEngine {
    */
   public async countTablesInBackground(
     onBatch: (counts: Record<string, number>) => void,
-    isCancelled: () => boolean = () => false
+    isCancelled: () => boolean = () => false,
+    forceRecount: boolean = false
   ): Promise<void> {
     if (!this.filePath) return;
 
-    // Get all actual tables that don't have counts in rowCountCache yet
+    // Get all actual tables that need counting
     const uncountedTables: string[] = [];
     for (const tableName of this.knownTableNames) {
-      if (this.rowCountCache.get(`${tableName}::[]`) === undefined) {
+      if (forceRecount || this.rowCountCache.get(`${tableName}::[]`) === undefined) {
         uncountedTables.push(tableName);
       }
     }

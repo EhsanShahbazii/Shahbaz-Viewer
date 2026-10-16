@@ -79,8 +79,10 @@ export class SqliteCustomEditorProvider implements vscode.CustomReadonlyEditorPr
       filterConjunction?: 'AND' | 'OR';
     } | undefined;
 
+    let backgroundCountGeneration = 0;
+
     // Read and load database
-    const loadDb = async (preferredTable?: string) => {
+    const loadDb = async (preferredTable?: string, isFileChange: boolean = false) => {
       try {
         const customSqlitePath =
           vscode.workspace.getConfiguration('sqliteViewerStudio').get<string>('sqlite3Path') ||
@@ -151,11 +153,12 @@ export class SqliteCustomEditorProvider implements vscode.CustomReadonlyEditorPr
         }
 
         // Asynchronously calculate row counts in progressive batches in background
+        const currentGen = ++backgroundCountGeneration;
         if (engine.countTablesInBackground) {
           engine
             .countTablesInBackground(
               (batchCounts) => {
-                if (isDisposed) return;
+                if (isDisposed || currentGen !== backgroundCountGeneration) return;
                 try {
                   webviewPanel.webview.postMessage({
                     type: 'tableRowCounts',
@@ -163,7 +166,8 @@ export class SqliteCustomEditorProvider implements vscode.CustomReadonlyEditorPr
                   });
                 } catch {}
               },
-              () => isDisposed
+              () => isDisposed || currentGen !== backgroundCountGeneration,
+              isFileChange
             )
             .catch(() => {});
         }
@@ -199,16 +203,30 @@ export class SqliteCustomEditorProvider implements vscode.CustomReadonlyEditorPr
 
     // Listen for file changes on the database, WAL file, and rollback journal
     let fileChangeDebounceTimer: NodeJS.Timeout | undefined;
-    const triggerReload = () => {
+    const lastMtime: Record<string, number> = {};
+
+    const triggerReload = (targetPath?: string) => {
       if (isDisposed) return;
+      if (targetPath) {
+        try {
+          if (fs.existsSync(targetPath)) {
+            const mtime = fs.statSync(targetPath).mtimeMs;
+            if (lastMtime[targetPath] !== undefined && lastMtime[targetPath] === mtime) {
+              return;
+            }
+            lastMtime[targetPath] = mtime;
+          }
+        } catch {}
+      }
+
       if (fileChangeDebounceTimer) {
         clearTimeout(fileChangeDebounceTimer);
       }
       fileChangeDebounceTimer = setTimeout(() => {
         if (!isDisposed) {
-          loadDb(currentActiveTable);
+          loadDb(currentActiveTable, true);
         }
-      }, 500);
+      }, 1500);
     };
 
     const watchers: vscode.FileSystemWatcher[] = [];
@@ -217,24 +235,24 @@ export class SqliteCustomEditorProvider implements vscode.CustomReadonlyEditorPr
     const journalPath = `${mainPath}-journal`;
 
     const mainWatcher = vscode.workspace.createFileSystemWatcher(mainPath);
-    mainWatcher.onDidChange(triggerReload);
-    mainWatcher.onDidCreate(triggerReload);
-    mainWatcher.onDidDelete(triggerReload);
+    mainWatcher.onDidChange(() => triggerReload(mainPath));
+    mainWatcher.onDidCreate(() => triggerReload(mainPath));
+    mainWatcher.onDidDelete(() => triggerReload(mainPath));
     watchers.push(mainWatcher);
 
     const walWatcher = vscode.workspace.createFileSystemWatcher(walPath);
-    walWatcher.onDidChange(triggerReload);
-    walWatcher.onDidCreate(triggerReload);
-    walWatcher.onDidDelete(triggerReload);
+    walWatcher.onDidChange(() => triggerReload(walPath));
+    walWatcher.onDidCreate(() => triggerReload(walPath));
+    walWatcher.onDidDelete(() => triggerReload(walPath));
     watchers.push(walWatcher);
 
     const journalWatcher = vscode.workspace.createFileSystemWatcher(journalPath);
-    journalWatcher.onDidChange(triggerReload);
-    journalWatcher.onDidCreate(triggerReload);
-    journalWatcher.onDidDelete(triggerReload);
+    journalWatcher.onDidChange(() => triggerReload(journalPath));
+    journalWatcher.onDidCreate(() => triggerReload(journalPath));
+    journalWatcher.onDidDelete(() => triggerReload(journalPath));
     watchers.push(journalWatcher);
 
-    // Also attach native fs.watch for files outside workspace roots
+    // Also attach native fs.watch for files outside workspace roots (excluding -shm!)
     let fsWatcher: fs.FSWatcher | undefined;
     try {
       const dir = path.dirname(mainPath);
@@ -244,10 +262,9 @@ export class SqliteCustomEditorProvider implements vscode.CustomReadonlyEditorPr
           filename &&
           (filename === baseName ||
             filename === `${baseName}-wal` ||
-            filename === `${baseName}-journal` ||
-            filename === `${baseName}-shm`)
+            filename === `${baseName}-journal`)
         ) {
-          triggerReload();
+          triggerReload(path.join(dir, filename));
         }
       });
     } catch {}
