@@ -141,7 +141,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                 x={margin.left - 10}
                 y={tick.y + 4}
                 textAnchor="end"
-                className="text-[11px] fill-vscode-fg/60 font-mono"
+                className="text-[11px] fill-vscode-fg opacity-60 font-mono"
               >
                 {formatMetricNumber(tick.val)}
               </text>
@@ -203,7 +203,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                     x={shouldRotate ? x + barWidth / 2 - 4 : x + barWidth / 2}
                     y={shouldRotate ? margin.top + chartH + 12 : margin.top + chartH + 18}
                     textAnchor={shouldRotate ? 'end' : 'middle'}
-                    className="text-[11px] fill-vscode-fg/80 select-none font-medium"
+                    className="text-[11px] fill-vscode-fg opacity-80 select-none font-medium"
                     transform={
                       shouldRotate
                         ? `rotate(-40, ${x + barWidth / 2 - 4}, ${margin.top + chartH + 12})`
@@ -225,7 +225,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
               y={18}
               transform="rotate(-90)"
               textAnchor="middle"
-              className="text-xs fill-vscode-fg/70 font-medium"
+              className="text-xs fill-vscode-fg opacity-70 font-medium"
             >
               {yAxisLabel}
             </text>
@@ -235,7 +235,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
               x={margin.left + chartW / 2}
               y={height - 10}
               textAnchor="middle"
-              className="text-xs fill-vscode-fg/70 font-semibold"
+              className="text-xs fill-vscode-fg opacity-70 font-semibold"
             >
               {xAxisLabel}
             </text>
@@ -299,7 +299,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                 x={tick.x}
                 y={height - margin.bottom + 16}
                 textAnchor="middle"
-                className="text-[11px] fill-vscode-fg/60 font-mono"
+                className="text-[11px] fill-vscode-fg opacity-60 font-mono"
               >
                 {formatMetricNumber(tick.val)}
               </text>
@@ -335,7 +335,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                   x={margin.left - 10}
                   y={y + barHeight / 2 + 4}
                   textAnchor="end"
-                  className="text-[11px] fill-vscode-fg/80 font-medium"
+                  className="text-[11px] fill-vscode-fg opacity-80 font-medium"
                 >
                   <title>{d.label}</title>
                   {d.label.length > 24 ? d.label.substring(0, 22) + '…' : d.label}
@@ -375,7 +375,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
               y={18}
               transform="rotate(-90)"
               textAnchor="middle"
-              className="text-xs fill-vscode-fg/70 font-medium"
+              className="text-xs fill-vscode-fg opacity-70 font-medium"
             >
               {yAxisLabel}
             </text>
@@ -385,7 +385,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
               x={margin.left + chartW / 2}
               y={height - 8}
               textAnchor="middle"
-              className="text-xs fill-vscode-fg/70 font-semibold"
+              className="text-xs fill-vscode-fg opacity-70 font-semibold"
             >
               {xAxisLabel}
             </text>
@@ -475,7 +475,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                 x={margin.left - 10}
                 y={tick.y + 4}
                 textAnchor="end"
-                className="text-[11px] fill-vscode-fg/60 font-mono"
+                className="text-[11px] fill-vscode-fg opacity-60 font-mono"
               >
                 {formatMetricNumber(tick.val)}
               </text>
@@ -556,7 +556,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                     x={shouldRotate ? p.x - 4 : p.x}
                     y={shouldRotate ? margin.top + chartH + 12 : margin.top + chartH + 18}
                     textAnchor={shouldRotate ? 'end' : 'middle'}
-                    className="text-[11px] fill-vscode-fg/80"
+                    className="text-[11px] fill-vscode-fg opacity-80"
                     transform={
                       shouldRotate
                         ? `rotate(-40, ${p.x - 4}, ${margin.top + chartH + 12})`
@@ -578,7 +578,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
               y={margin.top + chartH / 2}
               textAnchor="middle"
               transform={`rotate(-90, 14, ${margin.top + chartH / 2})`}
-              className="text-xs fill-vscode-fg/70 font-semibold"
+              className="text-xs fill-vscode-fg opacity-70 font-semibold"
             >
               {yAxisLabel}
             </text>
@@ -588,7 +588,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
               x={margin.left + chartW / 2}
               y={height - 10}
               textAnchor="middle"
-              className="text-xs fill-vscode-fg/70 font-semibold"
+              className="text-xs fill-vscode-fg opacity-70 font-semibold"
             >
               {xAxisLabel}
             </text>
@@ -676,7 +676,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
               x={cx}
               y={cy + 16}
               textAnchor="middle"
-              className="text-xs fill-vscode-fg/60 font-medium uppercase tracking-wider"
+              className="text-xs fill-vscode-fg opacity-60 font-medium uppercase tracking-wider"
             >
               Total
             </text>
@@ -684,7 +684,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
 
           {/* Right-hand side legend */}
           <g transform="translate(450, 40)">
-            <text x="0" y="0" className="text-xs font-semibold fill-vscode-fg/70 uppercase tracking-wide">
+            <text x="0" y="0" className="text-xs font-semibold fill-vscode-fg opacity-70 uppercase tracking-wide">
               Distribution & Percentages
             </text>
             {data.slice(0, 10).map((d, i) => {
@@ -705,7 +705,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                     <title>{d.label}</title>
                     {d.label.length > 18 ? d.label.substring(0, 16) + '…' : d.label}
                   </text>
-                  <text x="220" y="10" textAnchor="end" className="text-xs font-mono fill-vscode-fg/80">
+                  <text x="220" y="10" textAnchor="end" className="text-xs font-mono fill-vscode-fg opacity-80">
                     {formatMetricNumber(d.value)}
                   </text>
                   <text x="280" y="10" textAnchor="end" className="text-xs font-mono font-semibold fill-vscode-info">
@@ -774,7 +774,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                   x={margin.left - 10}
                   y={y + 4}
                   textAnchor="end"
-                  className="text-[11px] fill-vscode-fg/60 font-mono"
+                  className="text-[11px] fill-vscode-fg opacity-60 font-mono"
                 >
                   {formatMetricNumber(val)}
                 </text>
@@ -802,7 +802,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                   x={x}
                   y={margin.top + chartH + 18}
                   textAnchor="middle"
-                  className="text-[11px] fill-vscode-fg/60 font-mono"
+                  className="text-[11px] fill-vscode-fg opacity-60 font-mono"
                 >
                   {formatMetricNumber(val)}
                 </text>
@@ -869,7 +869,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
               y={margin.top + chartH / 2}
               textAnchor="middle"
               transform={`rotate(-90, 14, ${margin.top + chartH / 2})`}
-              className="text-xs fill-vscode-fg/70 font-semibold"
+              className="text-xs fill-vscode-fg opacity-70 font-semibold"
             >
               {yAxisLabel}
             </text>
@@ -879,7 +879,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
               x={margin.left + chartW / 2}
               y={height - 12}
               textAnchor="middle"
-              className="text-xs fill-vscode-fg/70 font-semibold"
+              className="text-xs fill-vscode-fg opacity-70 font-semibold"
             >
               {xAxisLabel}
             </text>
